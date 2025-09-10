@@ -1,0 +1,305 @@
+<!doctype html>
+
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ranked Quiz — Bronze V ➜ Legend I</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--success:#10b981;--danger:#ef4444}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,#071029 0%, #07142a 100%);color:#e6eef6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .app{width:980px;max-width:100%;background:linear-gradient(180deg,rgba(255,255,255,0.03),transparent);border-radius:12px;padding:20px;box-shadow:0 6px 30px rgba(2,6,23,0.7)}
+    header{display:flex;gap:16px;align-items:center}
+    .rank-box{background:linear-gradient(90deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px;min-width:250px}
+    .rank-name{font-size:20px;font-weight:700}
+    .stars{margin-top:8px;display:flex;gap:6px}
+    .star{width:26px;height:26px;border-radius:6px;background:#15202b;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
+    .star.on{background:linear-gradient(90deg,#ffd166,#ffb347);color:#082032}
+    main{display:flex;gap:16px;margin-top:18px}
+    .panel{flex:1;background:var(--card);padding:14px;border-radius:10px}
+    .q{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;margin-bottom:10px}
+    .choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .choice{padding:10px;border-radius:8px;background:rgba(255,255,255,0.01);cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+    .choice.selected{outline:2px solid rgba(6,182,212,0.18)}
+    .btns{display:flex;gap:10px;margin-top:10px}
+    button{background:var(--accent);border:none;color:#05202a;padding:10px 12px;border-radius:8px;font-weight:700;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px}
+    footer{margin-top:14px;display:flex;justify-content:space-between;align-items:center}
+    .controls{display:flex;gap:8px}
+    .danger{background:var(--danger);color:white}
+    .success{background:var(--success);color:white}
+    .rank-list{max-height:240px;overflow:auto;margin-top:12px;padding-right:8px}
+    .rank-item{padding:6px;border-radius:6px;margin-bottom:6px}
+    .rank-current{background:linear-gradient(90deg,rgba(6,182,212,0.08),transparent)}
+    .note{margin-top:10px;color:var(--muted);font-size:13px}
+    .center{text-align:center}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="rank-box">
+        <div class="rank-name" id="rankName">Bronze V</div>
+        <div class="muted small">Rank progress — Capai 5 bintang untuk naik rank</div>
+        <div class="stars" id="stars"></div>
+        <div class="muted small" style="margin-top:8px">Aturan singkat: 3 benar → +3 bintang. 2 benar → +1 bintang. 1 benar → 0. 0 benar → -4 bintang.</div>
+      </div>
+      <div style="flex:1">
+        <h2 style="margin:0">Ranked Quiz — Mode Cepat</h2>
+        <div class="muted small">Setiap ronde berisi 3 soal acak (Matematika, PPKN, IPS). Jawab pilihan A–D.</div>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+    </header><main>
+  <section class="panel">
+    <div id="questions"></div>
+    <div class="btns">
+      <button id="submitBtn">Submit Jawaban</button>
+      <button id="skipBtn" class="muted" style="background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)">Lewati Soal (acak ulang)</button>
+      <button id="resetBtn" class="danger">Reset Progress</button>
+    </div>
+    <div id="resultArea" class="note"></div>
+  </section>
+
+  <aside class="panel">
+    <div class="center"><strong>Statistik</strong></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><div class="muted small">Ronde</div><div id="roundNum">0</div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px"><div class="muted small">Total Kenaikan</div><div id="totalUp">0</div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px"><div class="muted small">Total Penurunan</div><div id="totalDown">0</div></div>
+
+    <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+    <div class="muted small">Petunjuk singkat</div>
+    <ol style="padding-left:18px;margin-top:8px;color:var(--muted)">
+      <li>Setiap rank punya 5 bintang (V=0 → I=4 internally).</li>
+      <li>Jika bintang mencapai 5 — otomatis naik 1 rank dan bintang sisa diteruskan.</li>
+      <li>Jika bintang < 0 — turun rank; kalau sudah rank terendah tetap di Bronze V.</li>
+    </ol>
+    <div class="note">Catatan: Angka Romawi 4 adalah <strong>IV</strong>. (I=1, II=2, III=3, IV=4, V=5)</div>
+  </aside>
+</main>
+
+<footer>
+  <div class="muted">Soal di-generate secara acak dari koleksi 1000 soal (Mat, PPKN, IPS).</div>
+  <div class="controls">
+    <button id="downloadJson" class="success">Download Soal (JSON)</button>
+  </div>
+</footer>
+
+  </div>  <script>
+    // Ranks from Bronze V up to Legend I (ordered low -> high)
+    const tiers = ['Bronze','Silver','Gold','Platinum','Diamond','Master','Grandmaster','Legend'];
+    const ranks = [];
+    tiers.forEach(t => { ['V','IV','III','II','I'].forEach(r => ranks.push(t + ' ' + r)); });
+    // truncate after Legend I to ensure top is Legend I
+    const endIndex = ranks.indexOf('Legend I') + 1;
+    const RANKS = ranks.slice(0, endIndex);
+
+    // app state saved in localStorage
+    const stateKey = 'rankedQuizState_v1';
+    let state = loadState();
+
+    function loadState(){
+      const raw = localStorage.getItem(stateKey);
+      if(raw) return JSON.parse(raw);
+      return {rankIdx:0,stars:0,round:0,totalUp:0,totalDown:0};
+    }
+    function saveState(){ localStorage.setItem(stateKey, JSON.stringify(state)); }
+
+    // star render
+    function renderStars(){
+      const container = document.getElementById('stars'); container.innerHTML='';
+      for(let i=0;i<5;i++){ const el=document.createElement('div'); el.className='star'+(i<state.stars? ' on':''); el.textContent='★'; container.appendChild(el);}    
+      document.getElementById('rankName').textContent = RANKS[state.rankIdx];
+      renderRankList();
+      document.getElementById('roundNum').textContent = state.round;
+      document.getElementById('totalUp').textContent = state.totalUp;
+      document.getElementById('totalDown').textContent = state.totalDown;
+    }
+
+    function renderRankList(){
+      const list = document.getElementById('rankList'); list.innerHTML='';
+      RANKS.forEach((r,i)=>{
+        const el=document.createElement('div'); el.className='rank-item'+(i===state.rankIdx? ' rank-current':'');
+        el.textContent = (i===state.rankIdx? '▶ ':'') + r + (i===state.rankIdx? ' (' + state.stars + '/5 bintang)':'');
+        list.appendChild(el);
+      });
+    }
+
+    // QUESTION POOL GENERATION (1000)
+    const POOL_SIZE = 1000;
+    const pool = [];
+
+    function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+    // math question templates
+    function generateMath(){
+      const type = rnd(1,4); // 1:+ 2:- 3:* 4:/
+      let a,b,question,correct;
+      if(type===1){ a=rnd(1,99); b=rnd(1,99); correct=a+b; question=`Berapakah ${a} + ${b}?`; }
+      else if(type===2){ a=rnd(5,150); b=rnd(1,Math.min(100,a-1)); correct=a-b; question=`Berapakah ${a} - ${b}?`; }
+      else if(type===3){ a=rnd(2,20); b=rnd(2,20); correct=a*b; question=`Berapakah ${a} × ${b}?`; }
+      else { b = rnd(2,12); const mult = rnd(2,12); a = b*mult; correct = a/b; question = `Berapakah ${a} ÷ ${b}? (hasil bulat)`; }
+      // create choices
+      const choices = new Set(); choices.add(correct);
+      while(choices.size<4){
+        let delta = Math.max(1, Math.round(Math.abs(correct)*0.15));
+        delta = rnd(1, delta+5);
+        const sign = Math.random()<0.5? -1:1;
+        choices.add(correct + sign*delta);
+      }
+      const arr = shuffle(Array.from(choices));
+      const correctLabel = String.fromCharCode(65 + arr.indexOf(correct));
+      return {q:question,options:arr.map(x=>String(x)),answer:correctLabel,topic:'Matematika'};
+    }
+
+    // PPKN simple templates
+    const ppknTemplates = [
+      {q:'Siapa yang merumuskan Pancasila sebagai dasar negara?', opts:['Soekarno','Mohammad Hatta','Hatta Mar' , 'Sultan Hamengkubuwono'], a: 'A'},
+      {q:'Salah satu tugas DPR adalah...', opts:['Membuat undang-undang','Memimpin pengadilan','Menjalankan pemerintahan','Menentukan agama negara'], a:'A'},
+      {q:'Pancasila sila ke-3 adalah...', opts:['Persatuan Indonesia','Kerakyatan yang dipimpin oleh hikmat kebijaksanaan','Persatuan Indonesia','Keadilan sosial bagi seluruh rakyat Indonesia'], a:'B'},
+      {q:'Sistem pemerintahan Indonesia berbentuk...', opts:['Monarki','Republik','Federasi','Kekaisaran'], a:'B'},
+      {q:'Hak asasi manusia dilindungi dalam UUD Negara Republik Indonesia Tahun...', opts:['1945','1950','1949','1955'], a:'A'},
+    ];
+
+    function generatePPKN(){
+      // randomize template and shuffle choices
+      const tmpl = ppknTemplates[rnd(0, ppknTemplates.length-1)];
+      const opts = shuffle(tmpl.opts.slice());
+      const ans = String.fromCharCode(65 + opts.indexOf(tmpl.opts[tmpl.opts.indexOf(tmpl.opts.find(()=>true))]));
+      // The above line is wrong if used; simpler approach: find index of correct original in shuffled
+      const correctText = tmpl.opts[0]; // note: in our templates, correct answer is at index 0 for simplicity
+      const correctIdx = opts.indexOf(correctText);
+      const label = String.fromCharCode(65 + correctIdx);
+      return {q:tmpl.q,options:opts,answer:label,topic:'PPKN'};
+    }
+
+    // IPS templates (geography/history/basic)
+    const ipsTemplates = [
+      {q:'Ibukota Indonesia adalah...', opts:['Jakarta','Bandung','Surabaya','Medan'], a:'A'},
+      {q:'Sungai terpanjang di dunia adalah...', opts:['Nile','Amazon','Yangtze','Mississippi'], a:'A'},
+      {q:'Benua terbesar berdasarkan luas adalah...', opts:['Asia','Afrika','Amerika','Eropa'], a:'A'},
+      {q:'Perang Dunia II berakhir pada tahun...', opts:['1945','1939','1918','1950'], a:'A'},
+      {q:'Sistem ekonomi yang menekankan kepemilikan negara disebut...', opts:['Sosialisme','Kapitalisme','Feodalisme','Subsidiaritas'], a:'A'},
+    ];
+    function generateIPS(){
+      const tmpl = ipsTemplates[rnd(0, ipsTemplates.length-1)];
+      const opts = shuffle(tmpl.opts.slice());
+      const correctText = tmpl.opts[0];
+      const correctIdx = opts.indexOf(correctText);
+      const label = String.fromCharCode(65 + correctIdx);
+      return {q:tmpl.q,options:opts,answer:label,topic:'IPS'};
+    }
+
+    function shuffle(a){
+      for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+      return a;
+    }
+
+    // Build pool
+    while(pool.length < POOL_SIZE){
+      const r = Math.random();
+      if(r<0.55) pool.push(generateMath());
+      else if(r<0.78) pool.push(generatePPKN());
+      else pool.push(generateIPS());
+    }
+
+    // Allow downloading pool
+    document.getElementById('downloadJson').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(pool,null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='soal_pool.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // Quiz round generation
+    let currentRound = [];
+    function pickRound(){
+      const out = [];
+      for(let i=0;i<3;i++){ out.push(pool[rnd(0,pool.length-1)]); }
+      currentRound = out.map(x=>JSON.parse(JSON.stringify(x)));
+      renderQuestions();
+    }
+
+    function renderQuestions(){
+      const container = document.getElementById('questions'); container.innerHTML='';
+      currentRound.forEach((item, idx)=>{
+        const qv = document.createElement('div'); qv.className='q';
+        const h = document.createElement('div'); h.innerHTML = `<strong>Soal ${idx+1} — <span class=small>${item.topic}</span></strong>`;
+        const p = document.createElement('div'); p.textContent = item.q; p.style.marginTop='8px';
+        qv.appendChild(h); qv.appendChild(p);
+        const choices = document.createElement('div'); choices.className='choices';
+        item.options.forEach((opt,i)=>{
+          const ch = document.createElement('div'); ch.className='choice'; ch.dataset.idx = idx; ch.dataset.choice = String.fromCharCode(65+i);
+          ch.innerHTML = `<strong>${String.fromCharCode(65+i)}.</strong> <span class="small">${opt}</span>`;
+          ch.addEventListener('click', ()=>{
+            // toggle selection single-choice per question
+            const siblings = choices.querySelectorAll('.choice'); siblings.forEach(s=>s.classList.remove('selected'));
+            ch.classList.add('selected');
+          });
+          choices.appendChild(ch);
+        });
+        qv.appendChild(choices);
+        container.appendChild(qv);
+      });
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', ()=>{
+      // evaluate
+      let correctCount = 0;
+      const choices = document.querySelectorAll('.choices');
+      choices.forEach((c,qi)=>{
+        const sel = c.querySelector('.choice.selected');
+        const chosen = sel ? sel.dataset.choice : null;
+        const correct = currentRound[qi].answer;
+        if(chosen === correct) correctCount++;
+      });
+
+      // apply star logic
+      let delta = 0;
+      if(correctCount===3) delta = 3;
+      else if(correctCount===2) delta = 1;
+      else if(correctCount===1) delta = 0;
+      else delta = -4;
+
+      const prevGlobal = globalStarIndex();
+      applyDelta(delta);
+      const afterGlobal = globalStarIndex();
+
+      state.round += 1;
+      if(delta>0) state.totalUp += Math.max(0, afterGlobal - prevGlobal);
+      if(delta<0) state.totalDown += Math.max(0, prevGlobal - afterGlobal);
+      saveState();
+      renderStars();
+
+      const resultArea = document.getElementById('resultArea');
+      resultArea.innerHTML = `Kamu menjawab ${correctCount} benar. Perubahan bintang: <strong>${delta>0? '+'+delta:delta}</strong>. Rank sekarang: <strong>${RANKS[state.rankIdx]}</strong> (${state.stars}/5).`;
+
+      // auto next round
+      setTimeout(()=>{ pickRound(); document.getElementById('resultArea').innerHTML=''; }, 900);
+    });
+
+    document.getElementById('skipBtn').addEventListener('click', ()=>{ pickRound(); });
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ if(confirm('Reset semua progress?')){ state={rankIdx:0,stars:0,round:0,totalUp:0,totalDown:0}; saveState(); renderStars(); pickRound(); }});
+
+    // star & rank helpers: treat rank+stars as a global index
+    function globalStarIndex(){
+      return state.rankIdx*5 + state.stars;
+    }
+    function setGlobalIndex(idx){
+      if(idx<0) idx = 0;
+      const max = (RANKS.length-1)*5 + 4; // topmost rank, 5 stars represented 0-4 internally
+      if(idx>max) idx = max;
+      state.rankIdx = Math.floor(idx/5);
+      state.stars = idx % 5;
+    }
+    function applyDelta(d){
+      let g = globalStarIndex();
+      g += d;
+      setGlobalIndex(g);
+    }
+
+    // init
+    renderStars(); pickRound();
+
+  </script></body>
+</html>
